@@ -1,0 +1,23 @@
+version: "3.8"
+
+networks:
+  automation_net:
+    driver: bridge
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: n8n_local
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - MONGO_CONNECTION_STRING=${MONGO_CONNECTION_STRING}
+      - HUBSPOT_API_KEY=${HUBSPOT_API_KEY}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - automation_net
+
+volumes:
+  n8n_data:

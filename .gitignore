@@ -1,0 +1,20 @@
+# Sensitive environment variables
+.env
+
+# n8n local data directories
+.n8n/
+/data/
+
+# Operating System files
+Thumbs.db
+.DS_Store
+*.local
+
+# Editor specific settings
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
