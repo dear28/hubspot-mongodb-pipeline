@@ -1,0 +1,269 @@
+{
+  "name": "n8n-hubspot-mongodb-pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "0cbdfbec-325b-4650-91bd-033da6aaa3f7",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c5391e2e-ee99-422e-abef-a0a3bb31f8a1",
+      "name": "Webhook: Receive HubSpot ID",
+      "webhookId": "0cbdfbec-325b-4650-91bd-033da6aaa3f7"
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "operation": "get",
+        "contactId": {
+          "__rl": true,
+          "value": "={{ $json.body[0].objectId }}",
+          "mode": "id"
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "5dccdd60-8e37-4ff6-92ee-7864a6d0a996",
+      "name": "HubSpot: Get Contact Data",
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "gULqAf98mmLqx0dF",
+          "name": "HubSpot Service Key account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2499ffe4-730d-43f6-b0b7-600fec2b35bd",
+              "name": "hubspot_id",
+              "value": "={{ $json.vid }}",
+              "type": "string"
+            },
+            {
+              "id": "bf8b8faa-f425-4bf7-883e-4fb067a1e321",
+              "name": "name",
+              "value": "={{ $json.properties.firstname.value }}",
+              "type": "string"
+            },
+            {
+              "id": "de6eca2d-dfe7-4245-8f06-31b1ecd06e52",
+              "name": "lastname",
+              "value": "={{ $json.properties.lastname.value }}",
+              "type": "string"
+            },
+            {
+              "id": "e1d00b53-6e7e-4698-b8bf-e4a4a25b920a",
+              "name": "email",
+              "value": "={{ $json.properties.email.value }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "31b4d680-70d0-43d9-b3c6-d01eb784342d",
+      "name": "Data: Map & Normalize Fields"
+    },
+    {
+      "parameters": {
+        "operation": "findOneAndUpdate",
+        "collection": "contactos",
+        "updateKey": "hubspot_id",
+        "fields": "hubspot_id, name, lastname, email",
+        "upsert": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mongoDb",
+      "typeVersion": 1.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "bcfbff3f-2c8f-406d-893b-55ece4af8c9b",
+      "name": "MongoDB: Upsert Contact",
+      "credentials": {
+        "mongoDb": {
+          "id": "oHwl440w5i8nlW36",
+          "name": "MongoDB account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "diegotaku.alvarez@gmail.com",
+        "subject": "Contacto creado",
+        "message": "=<!DOCTYPE html> <html> <head>   <meta charset=\"utf-8\">   <style>     body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; color: #333; }     .card { background: #ffffff; max-width: 550px; margin: 0 auto; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); overflow: hidden; border: 1px solid #e1e8ed; }     .header { background: #00875A; color: white; padding: 20px; text-align: center; }     .header h2 { margin: 0; font-size: 20px; font-weight: 600; }     .content { padding: 24px; }     .field-group { margin-bottom: 14px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px; }     .field-group:last-child { border-bottom: none; }     .label { font-size: 11px; text-transform: uppercase; color: #6e7c87; font-weight: bold; letter-spacing: 0.5px; }     .value { font-size: 15px; color: #1c252c; font-weight: 500; margin-top: 2px; }     .badge { display: inline-block; background: #e6f4ea; color: #137333; padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-top: 10px; }     .footer { background: #fafbfc; padding: 12px; text-align: center; font-size: 12px; color: #8c9ba5; border-top: 1px solid #ebeff2; }   </style> </head> <body>   <div class=\"card\">     <div class=\"header\">       <h2>⚡ Nuevo Contacto Sincronizado</h2>     </div>     <div class=\"content\">       <div class=\"field-group\">         <div class=\"label\">Nombre Completo</div>         <div class=\"value\">{{ $json.name }} {{ $json.lastname }}</div>       </div>       <div class=\"field-group\">         <div class=\"label\">Correo Electrónico</div>         <div class=\"value\">{{ $json.email }}</div>       </div>       <div class=\"field-group\">         <div class=\"label\">ID de HubSpot</div>         <div class=\"value\"><code>{{ $json.hubspot_id }}</code></div>       </div>       <div class=\"field-group\">         <div class=\"label\">ID en MongoDB</div>         <div class=\"value\"><code>{{ $json._id }}</code></div>       </div>       <div style=\"text-align: center;\">         <span class=\"badge\">✓ Guardado en MongoDB Atlas</span>       </div>     </div>     <div class=\"footer\">       Sincronización automatizada n8n • HubSpot ➔ MongoDB     </div>   </div> </body> </html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        832,
+        -112
+      ],
+      "id": "193cb453-55b5-4e71-b17b-69718ee8618b",
+      "name": "Gmail: Send Confirmation Email",
+      "webhookId": "749cf132-4301-47dd-8884-47bd5239511c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "9oOCoXcDHSd2EMzG",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BJF500BGF",
+          "mode": "list",
+          "cachedResultName": "nuevo-canal"
+        },
+        "messageType": "block",
+        "blocksUi": "={\n\t\"blocks\": [\n    {\n        \"type\": \"header\",\n        \"text\": {\n        \"type\": \"plain_text\",\n        \"text\": \"⚡ Nuevo Contacto en MongoDB\",\n        \"emoji\": true\n        }\n    },\n    {\n        \"type\": \"section\",\n        \"fields\": [\n        {\n            \"type\": \"mrkdwn\",\n            \"text\": \"*Nombre:*\\n{{ $json.name }} {{ $json.lastname }}\"\n        },\n        {\n            \"type\": \"mrkdwn\",\n            \"text\": \"*Correo:*\\n{{ $json.email }}\"\n        }\n        ]\n    },\n    {\n        \"type\": \"section\",\n        \"fields\": [\n        {\n            \"type\": \"mrkdwn\",\n            \"text\": \"*ID HubSpot:*\\n`{{ $json.hubspot_id }}`\"\n        }\n        ]\n    },\n    {\n        \"type\": \"context\",\n        \"elements\": [\n        {\n            \"type\": \"mrkdwn\",\n            \"text\": \"✅ *Estado:* Sincronización exitosa desde n8n\"\n        }\n        ]\n    }\n    ]\n}",
+        "text": "=⚡ Nuevo contacto sincronizado: {{ $json.name }} {{ $json.lastname }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        832,
+        112
+      ],
+      "id": "dca4ffb4-b037-4c60-acaa-502909b47732",
+      "name": "Slack: Post Block Notification",
+      "webhookId": "2435a233-ba8e-421a-afb6-54452516e953",
+      "credentials": {
+        "slackApi": {
+          "id": "dElicBuadgs66HXO",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "hubspot_mongo_sync\nAuthor: Diego Alvarez\nv1.0.0\n\nAutomated contact synchronization workflow built in n8n. It receives contact IDs via Webhook, fetches full contact details from HubSpot, maps key fields, updates/upserts data in MongoDB Atlas, and triggers instant notifications via Gmail and Slack.",
+        "height": 256,
+        "width": 384
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        -288
+      ],
+      "id": "94d9d2a6-98a4-4e32-9d6a-288285a1b448",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Maps HubSpot properties (Name, Lastname, Email, Hubspot_ID) into normalized JSON fields, ensuring clean upserts in MongoDB and unified payload delivery for Slack and Email notifications.",
+        "height": 192,
+        "width": 256
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        336,
+        -224
+      ],
+      "id": "a6e6e6dd-340f-40c9-9846-54a135486c34",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook: Receive HubSpot ID": {
+      "main": [
+        [
+          {
+            "node": "HubSpot: Get Contact Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot: Get Contact Data": {
+      "main": [
+        [
+          {
+            "node": "Data: Map & Normalize Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data: Map & Normalize Fields": {
+      "main": [
+        [
+          {
+            "node": "MongoDB: Upsert Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MongoDB: Upsert Contact": {
+      "main": [
+        [
+          {
+            "node": "Gmail: Send Confirmation Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack: Post Block Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail: Send Confirmation Email": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "9nQAo2kLlgpjjSrC",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "580115cb-ac84-4bd8-86ab-99e1a96c5ce2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d03f42484818ada815060b4c1df260c67ba000b4fa50036b1cf25f0c90398d1f"
+  },
+  "nodeGroups": [],
+  "id": "VWule76Bs2wt0JiE",
+  "tags": []
+}

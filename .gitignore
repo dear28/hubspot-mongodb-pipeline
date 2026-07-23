@@ -4,6 +4,8 @@
 # n8n local data directories
 .n8n/
 /data/
+n8n_local_data/
+*.sqlite
 
 # Operating System files
 Thumbs.db
